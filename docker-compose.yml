@@ -1,0 +1,43 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes: ['db-data:/var/lib/postgresql/data']
+    ports: ['5432:5432']
+
+  user-service:
+    build: ./user-service
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: appdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on: [db]
+    ports: ['8081:8081']
+
+  todo-service:
+    build: ./todo-service
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: todosdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    depends_on: [db]
+    ports: ['8082:8082']
+
+  frontend:
+    build: ./frontend
+    depends_on: [user-service, todo-service]
+    environment:
+      VITE_USERS_API: http://localhost:8081/api/users
+      VITE_TODOS_API: http://localhost:8082/api/todos
+    ports: ['8080:80']
+
+volumes:
+  db-data:
